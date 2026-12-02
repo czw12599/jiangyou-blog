@@ -73,10 +73,10 @@ function videoEmbed(line) {
   }
   // 哔哩哔哩：整行是视频链接，或 App 分享文本里带 BV 链接（【标题】+ 链接）
   if ((m = t.match(/bilibili\.com\/video\/(BV[\w]{10})/)) && (t === t.match(/https?:\/\/\S*bilibili\.com\/video\/BV[\w]{10}\S*/)?.[0] || t.startsWith('【'))) {
-    return `<div class="video"><iframe src="https://player.bilibili.com/player.html?bvid=${m[1]}&page=1" loading="lazy" scrolling="no" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
+    return `<div class="video"><iframe src="https://player.bilibili.com/player.html?bvid=${m[1]}&page=1&autoplay=0" loading="lazy" scrolling="no" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
   }
   if ((m = t.match(/^https?:\/\/(?:www\.)?bilibili\.com\/video\/av(\d+)/))) {
-    return `<div class="video"><iframe src="https://player.bilibili.com/player.html?aid=${m[1]}&page=1" loading="lazy" scrolling="no" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
+    return `<div class="video"><iframe src="https://player.bilibili.com/player.html?aid=${m[1]}&page=1&autoplay=0" loading="lazy" scrolling="no" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
   }
   return null;
 }
