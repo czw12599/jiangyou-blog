@@ -15,7 +15,7 @@ const SITE = {
 };
 
 // 分类中文名 -> URL 目录名
-const CATEGORY_SLUGS = { '科技教程': 'tech', '生活随笔': 'life', '软件分享': 'software', '其他': 'misc' };
+const CATEGORY_SLUGS = { '视频教程': 'tech', '开箱vlog': 'life', '软件分享': 'software', '其他': 'misc' };
 function catSlug(name) { return CATEGORY_SLUGS[name] || 'misc'; }
 
 function parsePost(file) {
