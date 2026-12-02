@@ -59,6 +59,27 @@ function inline(s) {
     .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
 }
+function videoEmbed(line) {
+  let t = line.trim();
+  // 整行是一个 Markdown 链接 [文字](地址) 时，取其中的地址
+  const lm = t.match(/^\[[^\]]*\]\((https?:[^)\s]+)\)$/);
+  if (lm) t = lm[1];
+  let m;
+  // YouTube：watch / youtu.be / shorts / embed
+  if ((m = t.match(/^https?:\/\/(?:www\.|m\.)?youtube\.com\/watch\?[^ \t]*v=([\w-]{6,})/)) ||
+      (m = t.match(/^https?:\/\/youtu\.be\/([\w-]{6,})/)) ||
+      (m = t.match(/^https?:\/\/(?:www\.)?youtube\.com\/(?:shorts|embed)\/([\w-]{6,})/))) {
+    return `<div class="video"><iframe src="https://www.youtube.com/embed/${m[1]}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
+  }
+  // 哔哩哔哩：整行是视频链接，或 App 分享文本里带 BV 链接（【标题】+ 链接）
+  if ((m = t.match(/bilibili\.com\/video\/(BV[\w]{10})/)) && (t === t.match(/https?:\/\/\S*bilibili\.com\/video\/BV[\w]{10}\S*/)?.[0] || t.startsWith('【'))) {
+    return `<div class="video"><iframe src="https://player.bilibili.com/player.html?bvid=${m[1]}&page=1" loading="lazy" scrolling="no" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
+  }
+  if ((m = t.match(/^https?:\/\/(?:www\.)?bilibili\.com\/video\/av(\d+)/))) {
+    return `<div class="video"><iframe src="https://player.bilibili.com/player.html?aid=${m[1]}&page=1" loading="lazy" scrolling="no" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
+  }
+  return null;
+}
 function mdToHtml(md) {
   const lines = md.split('\n');
   let html = '', inList = false, inQuote = false;
@@ -73,6 +94,7 @@ function mdToHtml(md) {
     else if (/^-\s/.test(line)) { if (inQuote) { html += '</blockquote>'; inQuote = false; } if (!inList) { html += '<ul>'; inList = true; } html += `<li>${inline(line.replace(/^-\s/, ''))}</li>`; }
     else if (/^>\s?/.test(line)) { if (inList) { html += '</ul>'; inList = false; } if (!inQuote) { html += '<blockquote>'; inQuote = true; } html += `<p>${inline(line.replace(/^>\s?/, ''))}</p>`; }
     else if (line.trim() === '') { closeBlocks(); }
+    else if (videoEmbed(line)) { closeBlocks(); html += videoEmbed(line); }
     else { closeBlocks(); html += `<p>${inline(line)}</p>`; }
   }
   closeBlocks();
@@ -113,6 +135,8 @@ nav.capsule a:hover{background:#e8833a;color:#fff;border-color:#e8833a}
 article.post{background:#fff;border:1px solid #f0e2c8;border-radius:14px;padding:28px}
 article.post h1{margin-top:0;font-size:27px}
 article.post .cover{width:100%;border-radius:12px;margin:10px 0 18px}
+.video{position:relative;aspect-ratio:16/9;margin:14px 0;border-radius:12px;overflow:hidden;background:#000}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 article.post h2{font-size:21px;margin:26px 0 8px}
 article.post h3{font-size:18px;margin:20px 0 6px}
 article.post blockquote{margin:14px 0;padding:10px 16px;background:#fdf6ec;border-left:4px solid #e8833a;color:#7a6a52}
