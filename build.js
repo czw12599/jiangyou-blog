@@ -25,7 +25,13 @@ function parsePost(file) {
   if (m) {
     for (const line of m[1].split('\n')) {
       const i = line.indexOf(':');
-      if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+      if (i > 0) {
+        let v = line.slice(i + 1).trim();
+        // CMS 会把空值写成 '' 或 ""，去掉成对引号，并把空标记统一成空字符串
+        if ((v.startsWith("'") && v.endsWith("'") && v.length >= 2) || (v.startsWith('"') && v.endsWith('"') && v.length >= 2)) v = v.slice(1, -1);
+        if (v === 'null' || v === '~') v = '';
+        meta[line.slice(0, i).trim()] = v;
+      }
     }
   }
   const body = m ? m[2] : raw;
