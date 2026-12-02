@@ -8,8 +8,8 @@ backend:
 media_folder: "assets/uploads"
 public_folder: "/assets/uploads"
 
-site_url: https://jiangyou-blog.pages.dev
-display_url: https://jiangyou-blog.pages.dev
+  site_url: https://blog.dbyy.ccwu.cc
+  display_url: https://blog.dbyy.ccwu.cc
 
 collections:
   - name: posts
