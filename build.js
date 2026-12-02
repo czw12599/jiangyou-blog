@@ -1,0 +1,213 @@
+// 酱油大叔博客 - 零依赖静态构建脚本
+// 读取 posts/*.md，生成 dist/ 下的首页、文章页、分类页，并复制 assets/ 和 admin/
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = __dirname;
+const POSTS_DIR = path.join(ROOT, 'posts');
+const DIST = path.join(ROOT, 'dist');
+
+const SITE = {
+  name: '酱油大叔',
+  sub: 'JIANGYOU DASHU',
+  slogan: '换个角度，你会发现不一样的美',
+  about: '我是酱油大叔，喜欢折腾软件、路由器、服务器和各种数码玩法。这里记录我的折腾过程和踩过的坑，让分享成为一种快乐。',
+};
+
+// 分类中文名 -> URL 目录名
+const CATEGORY_SLUGS = { '科技教程': 'tech', '生活随笔': 'life', '软件分享': 'software', '其他': 'misc' };
+function catSlug(name) { return CATEGORY_SLUGS[name] || 'misc'; }
+
+function parsePost(file) {
+  const raw = fs.readFileSync(path.join(POSTS_DIR, file), 'utf8');
+  const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  const meta = {};
+  if (m) {
+    for (const line of m[1].split('\n')) {
+      const i = line.indexOf(':');
+      if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    }
+  }
+  const body = m ? m[2] : raw;
+  const slug = file.replace(/\.md$/, '').replace(/^\d{4}-\d{2}-\d{2}-/, '');
+  return {
+    slug,
+    title: meta.title || slug,
+    date: meta.date || '',
+    category: meta.category || '其他',
+    tags: (meta.tags || '').split(',').map(s => s.trim()).filter(Boolean),
+    excerpt: meta.excerpt || '',
+    cover: meta.cover || '',
+    draft: meta.draft === 'true',
+    body,
+  };
+}
+
+function esc(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function inline(s) {
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+?)`/g, '<code>$1</code>')
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+}
+function mdToHtml(md) {
+  const lines = md.split('\n');
+  let html = '', inList = false, inQuote = false;
+  const closeBlocks = () => {
+    if (inList) { html += '</ul>'; inList = false; }
+    if (inQuote) { html += '</blockquote>'; inQuote = false; }
+  };
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    if (/^###\s/.test(line)) { closeBlocks(); html += `<h3>${inline(line.replace(/^###\s/, ''))}</h3>`; }
+    else if (/^##\s/.test(line)) { closeBlocks(); html += `<h2>${inline(line.replace(/^##\s/, ''))}</h2>`; }
+    else if (/^-\s/.test(line)) { if (inQuote) { html += '</blockquote>'; inQuote = false; } if (!inList) { html += '<ul>'; inList = true; } html += `<li>${inline(line.replace(/^-\s/, ''))}</li>`; }
+    else if (/^>\s?/.test(line)) { if (inList) { html += '</ul>'; inList = false; } if (!inQuote) { html += '<blockquote>'; inQuote = true; } html += `<p>${inline(line.replace(/^>\s?/, ''))}</p>`; }
+    else if (line.trim() === '') { closeBlocks(); }
+    else { closeBlocks(); html += `<p>${inline(line)}</p>`; }
+  }
+  closeBlocks();
+  return html;
+}
+
+const CSS = `
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fdf6ec;color:#333;line-height:1.7}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+header.top{background:#fff7ea;border-bottom:1px solid #f0e2c8}
+.top-in{display:flex;align-items:center;gap:14px;padding:16px 0}
+.logo{width:52px;height:52px;border-radius:50%;background:#e8833a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;flex:none}
+.brand h1{margin:0;font-size:28px;letter-spacing:2px}
+.brand small{color:#b08d57;letter-spacing:4px;font-size:11px}
+nav.capsule{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+nav.capsule a{padding:7px 16px;border-radius:999px;background:#fff;border:1px solid #ecd9b0;font-size:14px}
+nav.capsule a:hover{background:#e8833a;color:#fff;border-color:#e8833a}
+.hero{background:linear-gradient(120deg,#f7b733,#e8833a);color:#fff;border-radius:16px;padding:34px 30px;margin:22px 0}
+.hero h2{margin:0 0 8px;font-size:26px}
+.hero p{margin:0;opacity:.92}
+.layout{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+.toolbar{display:flex;gap:10px;align-items:center;margin:6px 0 16px;flex-wrap:wrap}
+.toolbar input{flex:1;min-width:180px;padding:9px 14px;border-radius:999px;border:1px solid #e5d3ab;background:#fff;font-size:14px}
+.card{background:#fff;border:1px solid #f0e2c8;border-radius:14px;padding:16px;margin-bottom:16px;display:flex;gap:16px}
+.card .cover{width:200px;height:130px;object-fit:cover;border-radius:10px;flex:none;background:#f3e3c2}
+@media(max-width:560px){.card{flex-direction:column}.card .cover{width:100%;height:auto}}
+.card h3{margin:0 0 6px;font-size:19px}
+.card .excerpt{color:#7a6a52;font-size:14px;margin:0 0 8px}
+.meta{font-size:13px;color:#a08b62;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.avatar{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#e8833a;color:#fff;align-items:center;justify-content:center;font-size:12px;vertical-align:-6px;margin-right:5px}
+.tag{display:inline-block;background:#eef4ff;color:#3a6fd8;border-radius:6px;padding:1px 8px;font-size:12px;margin-right:6px}
+.side{background:#fff;border:1px solid #f0e2c8;border-radius:14px;padding:18px;margin-bottom:18px}
+.side h4{margin:0 0 12px;font-size:16px;border-left:4px solid #e8833a;padding-left:8px}
+.side ol{margin:0;padding-left:20px}.side ol li{margin-bottom:8px;font-size:14px}
+.tagcloud a{display:inline-block;background:#fdf0dc;border-radius:999px;padding:3px 12px;font-size:13px;margin:0 6px 8px 0}
+article.post{background:#fff;border:1px solid #f0e2c8;border-radius:14px;padding:28px}
+article.post h1{margin-top:0;font-size:27px}
+article.post .cover{width:100%;border-radius:12px;margin:10px 0 18px}
+article.post h2{font-size:21px;margin:26px 0 8px}
+article.post h3{font-size:18px;margin:20px 0 6px}
+article.post blockquote{margin:14px 0;padding:10px 16px;background:#fdf6ec;border-left:4px solid #e8833a;color:#7a6a52}
+article.post img{max-width:100%;border-radius:10px}
+article.post code{background:#f5ecd9;padding:1px 6px;border-radius:5px;font-size:.92em}
+footer{margin:34px 0 26px;text-align:center;color:#a08b62;font-size:13px}
+.empty{background:#fff;border:1px dashed #e5d3ab;border-radius:14px;padding:40px;text-align:center;color:#a08b62}
+`;
+
+function header(activeCat) {
+  const cats = [...new Set(Object.keys(CATEGORY_SLUGS))];
+  const links = cats.map(c => `<a href="/category/${catSlug(c)}.html">${c}</a>`).join('');
+  return `<header class="top"><div class="wrap top-in">
+    <a class="logo" href="/">酱</a>
+    <div class="brand"><a href="/"><h1>${SITE.name}</h1></a><small>${SITE.sub}</small></div>
+    <nav class="capsule"><a href="/">首页</a>${links}</nav>
+  </div></header>`;
+}
+function footer() {
+  return `<footer><div class="wrap">${SITE.name} · ${SITE.slogan}<br>© ${new Date().getFullYear()} ${SITE.name}，让分享成为一种快乐</div></footer>`;
+}
+function sidebar(posts) {
+  const hot = posts.slice(0, 5).map(p => `<li><a href="/post/${p.slug}.html">${esc(p.title)}</a></li>`).join('');
+  const tags = [...new Set(posts.flatMap(p => p.tags))].map(t => `<a href="/">${esc(t)}</a>`).join('');
+  return `<aside>
+    <div class="side"><h4>热门文章</h4><ol>${hot || '<li>暂无文章</li>'}</ol></div>
+    <div class="side"><h4>关于本站</h4><p style="margin:0;font-size:14px;color:#7a6a52">${SITE.about}</p></div>
+    <div class="side"><h4>标签</h4><div class="tagcloud">${tags}</div></div>
+  </aside>`;
+}
+function card(p) {
+  const cover = p.cover ? `<img class="cover" src="${esc(p.cover)}" alt="">` : '';
+  const tags = p.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('');
+  return `<div class="card">${cover}<div>
+    <a href="/post/${p.slug}.html"><h3>${esc(p.title)}</h3></a>
+    <p class="excerpt">${esc(p.excerpt)}</p>
+    <div>${tags}</div>
+    <div class="meta"><span><span class="avatar">酱</span>${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
+  </div></div>`;
+}
+function page(title, body) {
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} - ${SITE.name}</title><style>${CSS}</style></head>
+<body>${body}</body></html>`;
+}
+
+function main() {
+  const posts = fs.readdirSync(POSTS_DIR).filter(f => f.endsWith('.md'))
+    .map(parsePost).filter(p => !p.draft)
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+
+  fs.rmSync(DIST, { recursive: true, force: true });
+  fs.mkdirSync(path.join(DIST, 'post'), { recursive: true });
+  fs.mkdirSync(path.join(DIST, 'category'), { recursive: true });
+
+  // 首页
+  const hero = posts.length ? `<div class="hero"><h2>${esc(posts[0].title)}</h2><p>${esc(posts[0].excerpt)}</p><p style="margin-top:12px"><a href="/post/${posts[0].slug}.html" style="background:#fff;color:#e8833a;padding:7px 18px;border-radius:999px;font-size:14px">阅读最新文章 →</a></p></div>` : '';
+  const searchJs = `<script>
+document.getElementById('q').addEventListener('input',function(){
+  var q=this.value.trim();
+  document.querySelectorAll('.card').forEach(function(c){c.style.display=(!q||c.textContent.indexOf(q)>=0)?'':'none';});
+});</script>`;
+  const homeBody = `${header()}
+  <div class="wrap">${hero}
+    <div class="layout"><main>
+      <div class="toolbar"><strong>排序 ｜ 最新</strong><input id="q" type="search" placeholder="搜索文章…"></div>
+      <div id="list">${posts.map(card).join('') || '<div class="empty">还没有文章，去后台写第一篇吧。</div>'}</div>
+    </main>${sidebar(posts)}</div>
+  </div>${footer()}${searchJs}`;
+  fs.writeFileSync(path.join(DIST, 'index.html'), page('首页', homeBody));
+
+  // 文章页
+  for (const p of posts) {
+    const body = `${header()}
+    <div class="wrap" style="margin-top:22px"><div class="layout"><main>
+      <article class="post"><h1>${esc(p.title)}</h1>
+      <div class="meta"><span><span class="avatar">酱</span>${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
+      ${p.cover ? `<img class="cover" src="${esc(p.cover)}" alt="">` : ''}
+      ${mdToHtml(p.body)}
+      <p style="margin-top:30px"><a href="/">← 返回列表</a></p></article>
+    </main>${sidebar(posts)}</div></div>${footer()}`;
+    fs.writeFileSync(path.join(DIST, 'post', p.slug + '.html'), page(p.title, body));
+  }
+
+  // 分类页
+  for (const cat of Object.keys(CATEGORY_SLUGS)) {
+    const list = posts.filter(p => p.category === cat);
+    const body = `${header()}
+    <div class="wrap" style="margin-top:22px"><div class="layout"><main>
+      <h2 style="margin-top:0">${esc(cat)}</h2>
+      ${list.map(card).join('') || '<div class="empty">这个分类还没有文章。</div>'}
+    </main>${sidebar(posts)}</div></div>${footer()}`;
+    fs.writeFileSync(path.join(DIST, 'category', catSlug(cat) + '.html'), page(cat, body));
+  }
+
+  // 静态资源与后台
+  for (const dir of ['assets', 'admin']) {
+    const src = path.join(ROOT, dir);
+    if (fs.existsSync(src)) fs.cpSync(src, path.join(DIST, dir), { recursive: true });
+  }
+  console.log(`构建完成：${posts.length} 篇文章 -> dist/`);
+}
+main();
