@@ -8,8 +8,8 @@ backend:
 media_folder: "assets/uploads"
 public_folder: "/assets/uploads"
 
-site_url: /
-display_url: /
+site_url: https://jiangyou-blog.pages.dev
+display_url: https://jiangyou-blog.pages.dev
 
 collections:
   - name: posts
