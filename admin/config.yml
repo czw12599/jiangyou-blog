@@ -1,0 +1,36 @@
+# 写作后台配置（Sveltia CMS）
+# 部署前把 repo 改成你自己的 GitHub 仓库，格式：用户名/仓库名
+backend:
+  name: github
+  repo: czw12599/jiangyou-blog
+  branch: main
+
+media_folder: "assets/uploads"
+public_folder: "/assets/uploads"
+
+site_url: /
+display_url: /
+
+collections:
+  - name: posts
+    label: 文章
+    folder: posts
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    summary: "{{title}}（{{date}}）"
+    fields:
+      - { label: 标题, name: title, widget: string }
+      - { label: 日期, name: date, widget: datetime, date_format: "YYYY-MM-DD", time_format: false }
+      - label: 分类
+        name: category
+        widget: select
+        options: ["科技教程", "生活随笔", "软件分享", "其他"]
+        default: 科技教程
+      - { label: 标签（英文逗号分隔）, name: tags, widget: string, required: false }
+      - { label: 摘要, name: excerpt, widget: text, required: false }
+      - { label: 封面图, name: cover, widget: image, required: false }
+      - { label: 草稿（true 表示不发布）, name: draft, widget: boolean, default: false }
+      - { label: 正文, name: body, widget: markdown }
