@@ -113,9 +113,22 @@ header.top{background:#fff7ea;border-bottom:1px solid #f0e2c8}
 nav.capsule{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 nav.capsule a{padding:7px 16px;border-radius:999px;background:#fff;border:1px solid #ecd9b0;font-size:14px}
 nav.capsule a:hover{background:#e8833a;color:#fff;border-color:#e8833a}
-.hero{background:linear-gradient(120deg,#f7b733,#e8833a);color:#fff;border-radius:16px;padding:34px 30px;margin:22px 0}
-.hero h2{margin:0 0 8px;font-size:26px}
-.hero p{margin:0;opacity:.92}
+.carousel{position:relative;border-radius:16px;overflow:hidden;margin:22px 0;height:300px}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:20px;opacity:0;transition:opacity .8s ease;pointer-events:none}
+.slide.on{opacity:1;pointer-events:auto}
+.slide .tags{font-size:13px;letter-spacing:6px;opacity:.85;margin-bottom:14px}
+.slide h2{margin:0 0 10px;font-size:36px;letter-spacing:2px}
+.slide p{margin:0;font-size:16px;opacity:.92}
+.slide.s1{background:linear-gradient(120deg,#1f7ae0,#4db2ff)}
+.slide.s2{background:linear-gradient(120deg,#7b2ff7,#e754a8)}
+.slide.s3{background:linear-gradient(120deg,#f79d33,#f7cf3f);color:#4a3200}
+.car-btn{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:3}
+.car-btn:hover{background:rgba(255,255,255,.45)}
+.car-btn.prev{left:14px}.car-btn.next{right:14px}
+.car-dots{position:absolute;left:0;right:0;bottom:14px;display:flex;gap:8px;justify-content:center;z-index:3}
+.car-dots button{width:9px;height:9px;border-radius:50%;border:0;background:rgba(255,255,255,.55);cursor:pointer;padding:0}
+.car-dots button.on{background:#fff;width:22px;border-radius:99px}
+@media(max-width:560px){.carousel{height:230px}.slide h2{font-size:26px}.slide p{font-size:14px}}
 .layout{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
 @media(max-width:820px){.layout{grid-template-columns:1fr}}
 .toolbar{display:flex;gap:10px;align-items:center;margin:6px 0 16px;flex-wrap:wrap}
@@ -193,8 +206,29 @@ function main() {
   fs.mkdirSync(path.join(DIST, 'post'), { recursive: true });
   fs.mkdirSync(path.join(DIST, 'category'), { recursive: true });
 
-  // 首页
-  const hero = posts.length ? `<div class="hero"><h2>${esc(posts[0].title)}</h2><p>${esc(posts[0].excerpt)}</p><p style="margin-top:12px"><a href="/post/${posts[0].slug}.html" style="background:#fff;color:#e8833a;padding:7px 18px;border-radius:999px;font-size:14px">阅读最新文章 →</a></p></div>` : '';
+  // 首页：三张横幅自动轮换（文字为站长定稿，不随文章变化）
+  const hero = `<div class="carousel" id="car">
+    <div class="slide s1 on"><div class="tags">教程 · 工具 · 折腾记录</div><h2>把踩过的坑，写成攻略</h2><p>每一篇文章，都源于一次真实的动手实践</p></div>
+    <div class="slide s2"><div class="tags">AI · 网络 · NAS</div><h2>技术让生活更简单</h2><p>从家庭网络到智能家居，一步步搭起来</p></div>
+    <div class="slide s3"><div class="tags">坚持 · 分享 · 成长</div><h2>人生 · 贵在坚持</h2><p>换个角度，你会发现不一样的风景</p></div>
+    <button class="car-btn prev" aria-label="上一张">‹</button>
+    <button class="car-btn next" aria-label="下一张">›</button>
+    <div class="car-dots"></div>
+  </div>`;
+  const carJs = `<script>
+(function(){
+  var slides=document.querySelectorAll('#car .slide'),dotsBox=document.querySelector('#car .car-dots'),i=0,timer;
+  slides.forEach(function(_,k){var b=document.createElement('button');if(k===0)b.className='on';b.setAttribute('aria-label','第'+(k+1)+'张');b.addEventListener('click',function(){go(k);restart();});dotsBox.appendChild(b);});
+  var dots=dotsBox.querySelectorAll('button');
+  function go(n){slides[i].classList.remove('on');dots[i].classList.remove('on');i=(n+slides.length)%slides.length;slides[i].classList.add('on');dots[i].classList.add('on');}
+  function restart(){clearInterval(timer);timer=setInterval(function(){go(i+1);},4500);}
+  document.querySelector('#car .prev').addEventListener('click',function(){go(i-1);restart();});
+  document.querySelector('#car .next').addEventListener('click',function(){go(i+1);restart();});
+  var car=document.getElementById('car');
+  car.addEventListener('mouseenter',function(){clearInterval(timer);});
+  car.addEventListener('mouseleave',restart);
+  restart();
+})();</script>`;
   const searchJs = `<script>
 document.getElementById('q').addEventListener('input',function(){
   var q=this.value.trim();
@@ -206,7 +240,7 @@ document.getElementById('q').addEventListener('input',function(){
       <div class="toolbar"><strong>排序 ｜ 最新</strong><input id="q" type="search" placeholder="搜索文章…"></div>
       <div id="list">${posts.map(card).join('') || '<div class="empty">还没有文章，去后台写第一篇吧。</div>'}</div>
     </main>${sidebar(posts)}</div>
-  </div>${footer()}${searchJs}`;
+  </div>${footer()}${searchJs}${carJs}`;
   fs.writeFileSync(path.join(DIST, 'index.html'), page('首页', homeBody));
 
   // 文章页
