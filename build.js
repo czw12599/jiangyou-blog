@@ -107,7 +107,8 @@ a{color:inherit;text-decoration:none}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 header.top{background:#fff7ea;border-bottom:1px solid #f0e2c8}
 .top-in{display:flex;align-items:center;gap:14px;padding:16px 0}
-.logo{width:52px;height:52px;border-radius:50%;background:#e8833a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;flex:none}
+.logo{width:52px;height:52px;border-radius:50%;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover;display:block}
 .brand h1{margin:0;font-size:28px;letter-spacing:2px}
 .brand small{color:#b08d57;letter-spacing:4px;font-size:11px}
 nav.capsule{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
@@ -139,7 +140,7 @@ nav.capsule a:hover{background:#e8833a;color:#fff;border-color:#e8833a}
 .card h3{margin:0 0 6px;font-size:19px}
 .card .excerpt{color:#7a6a52;font-size:14px;margin:0 0 8px}
 .meta{font-size:13px;color:#a08b62;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
-.avatar{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#e8833a;color:#fff;align-items:center;justify-content:center;font-size:12px;vertical-align:-6px;margin-right:5px}
+.avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:5px}
 .tag{display:inline-block;background:#eef4ff;color:#3a6fd8;border-radius:6px;padding:1px 8px;font-size:12px;margin-right:6px}
 .side{background:#fff;border:1px solid #f0e2c8;border-radius:14px;padding:18px;margin-bottom:18px}
 .side h4{margin:0 0 12px;font-size:16px;border-left:4px solid #e8833a;padding-left:8px}
@@ -163,7 +164,7 @@ function header(activeCat) {
   const cats = [...new Set(Object.keys(CATEGORY_SLUGS))];
   const links = cats.map(c => `<a href="/category/${catSlug(c)}.html">${c}</a>`).join('');
   return `<header class="top"><div class="wrap top-in">
-    <a class="logo" href="/">酱</a>
+    <a class="logo" href="/"><img src="/assets/logo.jpg" alt="${SITE.name}"></a>
     <div class="brand"><a href="/"><h1>${SITE.name}</h1></a><small>${SITE.sub}</small></div>
     <nav class="capsule"><a href="/">首页</a>${links}</nav>
   </div></header>`;
@@ -187,7 +188,7 @@ function card(p) {
     <a href="/post/${p.slug}.html"><h3>${esc(p.title)}</h3></a>
     <p class="excerpt">${esc(p.excerpt)}</p>
     <div>${tags}</div>
-    <div class="meta"><span><span class="avatar">酱</span>${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
+    <div class="meta"><span><img class="avatar" src="/assets/logo.jpg" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
   </div></div>`;
 }
 function page(title, body) {
@@ -248,7 +249,7 @@ document.getElementById('q').addEventListener('input',function(){
     const body = `${header()}
     <div class="wrap" style="margin-top:22px"><div class="layout"><main>
       <article class="post"><h1>${esc(p.title)}</h1>
-      <div class="meta"><span><span class="avatar">酱</span>${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
+      <div class="meta"><span><img class="avatar" src="/assets/logo.jpg" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
       ${p.cover ? `<img class="cover" src="${esc(p.cover)}" alt="">` : ''}
       ${mdToHtml(p.body)}
       <p style="margin-top:30px"><a href="/">← 返回列表</a></p></article>
