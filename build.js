@@ -164,7 +164,7 @@ function header(activeCat) {
   const cats = [...new Set(Object.keys(CATEGORY_SLUGS))];
   const links = cats.map(c => `<a href="/category/${catSlug(c)}.html">${c}</a>`).join('');
   return `<header class="top"><div class="wrap top-in">
-    <a class="logo" href="/"><img src="/assets/logo.jpg" alt="${SITE.name}"></a>
+    <a class="logo" href="/"><img src="/assets/logo.jpg?v=2" alt="${SITE.name}"></a>
     <div class="brand"><a href="/"><h1>${SITE.name}</h1></a><small>${SITE.sub}</small></div>
     <nav class="capsule"><a href="/">首页</a>${links}</nav>
   </div></header>`;
@@ -188,7 +188,7 @@ function card(p) {
     <a href="/post/${p.slug}.html"><h3>${esc(p.title)}</h3></a>
     <p class="excerpt">${esc(p.excerpt)}</p>
     <div>${tags}</div>
-    <div class="meta"><span><img class="avatar" src="/assets/logo.jpg" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
+    <div class="meta"><span><img class="avatar" src="/assets/logo.jpg?v=2" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
   </div></div>`;
 }
 function page(title, body) {
@@ -249,7 +249,7 @@ document.getElementById('q').addEventListener('input',function(){
     const body = `${header()}
     <div class="wrap" style="margin-top:22px"><div class="layout"><main>
       <article class="post"><h1>${esc(p.title)}</h1>
-      <div class="meta"><span><img class="avatar" src="/assets/logo.jpg" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
+      <div class="meta"><span><img class="avatar" src="/assets/logo.jpg?v=2" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
       ${p.cover ? `<img class="cover" src="${esc(p.cover)}" alt="">` : ''}
       ${mdToHtml(p.body)}
       <p style="margin-top:30px"><a href="/">← 返回列表</a></p></article>
