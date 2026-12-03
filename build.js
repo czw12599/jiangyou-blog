@@ -17,6 +17,8 @@ const SITE = {
 // 分类中文名 -> URL 目录名
 const CATEGORY_SLUGS = { '视频教程': 'tech', '开箱vlog': 'life', '软件分享': 'software', '其他': 'misc' };
 function catSlug(name) { return CATEGORY_SLUGS[name] || 'misc'; }
+// 标签 -> URL 文件名（去掉文件名/地址里不安全的字符，中文保留）
+function tagSlug(t) { return t.replace(/[\s\/\\?#%&<>"']/g, '-'); }
 
 function parsePost(file) {
   const raw = fs.readFileSync(path.join(POSTS_DIR, file), 'utf8');
@@ -179,7 +181,7 @@ function footer() {
 }
 function sidebar(posts) {
   const hot = posts.slice(0, 5).map(p => `<li><a href="/post/${p.slug}.html">${esc(p.title)}</a></li>`).join('');
-  const tags = [...new Set(posts.flatMap(p => p.tags))].map(t => `<a href="/">${esc(t)}</a>`).join('');
+  const tags = [...new Set(posts.flatMap(p => p.tags))].map(t => `<a href="/tag/${tagSlug(t)}.html">${esc(t)}</a>`).join('');
   return `<aside>
     <div class="side"><h4>热门文章</h4><ol>${hot || '<li>暂无文章</li>'}</ol></div>
     <div class="side"><h4>关于本站</h4><p style="margin:0;font-size:14px;color:#7a6a52">${SITE.about}</p></div>
@@ -302,6 +304,26 @@ document.getElementById('q').addEventListener('input',function(){
     </main>${sidebar(posts)}</div></div>${footer()}`;
       const file = n === 1 ? path.join(DIST, 'category', slug + '.html') : path.join(DIST, 'category', `${slug}-${n}.html`);
       fs.writeFileSync(file, page(n === 1 ? cat : `${cat} · 第${n}页`, body));
+    }
+  }
+
+  // 标签页：每个标签一页（同样每页 6 篇），侧边栏标签云点进来就是这里
+  fs.mkdirSync(path.join(DIST, 'tag'), { recursive: true });
+  for (const tag of [...new Set(posts.flatMap(p => p.tags))]) {
+    const list = posts.filter(p => p.tags.includes(tag));
+    const slug = tagSlug(tag);
+    const total = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    const urlFor = k => (k === 1 ? `/tag/${slug}.html` : `/tag/${slug}-${k}.html`);
+    for (let n = 1; n <= total; n++) {
+      const slice = list.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE);
+      const body = `${header()}
+    <div class="wrap" style="margin-top:22px"><div class="layout"><main>
+      <h2 style="margin-top:0">标签：${esc(tag)}</h2>
+      ${slice.map(card).join('') || '<div class="empty">这个标签还没有文章。</div>'}
+      ${pager(urlFor, n, total)}
+    </main>${sidebar(posts)}</div></div>${footer()}`;
+      const file = n === 1 ? path.join(DIST, 'tag', slug + '.html') : path.join(DIST, 'tag', `${slug}-${n}.html`);
+      fs.writeFileSync(file, page(n === 1 ? `标签：${tag}` : `标签：${tag} · 第${n}页`, body));
     }
   }
 
