@@ -4,6 +4,7 @@ date: 2026-05-06
 category: 开箱vlog
 tags: 生活VLOG, 红米
 excerpt: 红米 K90 Max 视频录制效果实拍，走马观花版。
+cover: /assets/uploads/5月6日-封面.jpg
 draft: false
 ---
 
