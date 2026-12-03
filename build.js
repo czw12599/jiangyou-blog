@@ -256,7 +256,7 @@ document.getElementById('q').addEventListener('input',function(){
     const slice = posts.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE);
     const urlFor = k => (k === 1 ? '/' : `/page/${k}.html`);
     const homeBody = `${header()}
-  <div class="wrap">${n === 1 ? hero : ''}
+  <div class="wrap">${hero}
     <div class="layout"><main>
       ${n === 1
         ? '<div class="toolbar"><strong>排序 ｜ 最新</strong><input id="q" type="search" placeholder="搜索文章…"></div>'
@@ -264,7 +264,7 @@ document.getElementById('q').addEventListener('input',function(){
       <div id="list">${slice.map(card).join('') || '<div class="empty">还没有文章，去后台写第一篇吧。</div>'}</div>
       ${pager(urlFor, n, totalHome)}
     </main>${sidebar(posts)}</div>
-  </div>${footer()}${n === 1 ? searchJs + carJs : ''}`;
+  </div>${footer()}${n === 1 ? searchJs : ''}${carJs}`;
     const file = n === 1 ? path.join(DIST, 'index.html') : path.join(DIST, 'page', n + '.html');
     fs.writeFileSync(file, page(n === 1 ? '首页' : `首页 · 第${n}页`, homeBody));
   }
