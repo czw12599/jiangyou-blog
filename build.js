@@ -208,7 +208,11 @@ function pager(urlFor, cur, total) {
 function page(title, body) {
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} - ${SITE.name}</title><style>${CSS}</style></head>
+<title>${esc(title)} - ${SITE.name}</title>
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<style>${CSS}</style></head>
 <body>${body}</body></html>`;
 }
 
