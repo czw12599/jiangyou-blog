@@ -158,6 +158,11 @@ article.post img{max-width:100%;border-radius:10px}
 article.post code{background:#f5ecd9;padding:1px 6px;border-radius:5px;font-size:.92em}
 footer{margin:34px 0 26px;text-align:center;color:#a08b62;font-size:13px}
 .empty{background:#fff;border:1px dashed #e5d3ab;border-radius:14px;padding:40px;text-align:center;color:#a08b62}
+.pager{display:flex;gap:8px;justify-content:center;align-items:center;margin:20px 0 6px;flex-wrap:wrap}
+.pager a,.pager span{padding:7px 14px;border-radius:999px;background:#fff;border:1px solid #ecd9b0;font-size:14px}
+.pager a:hover{background:#e8833a;color:#fff;border-color:#e8833a}
+.pager span.on{background:#e8833a;color:#fff;border-color:#e8833a;font-weight:600}
+.pager span.off{color:#c9b78f;background:#fdf6ec}
 `;
 
 function header(activeCat) {
@@ -190,6 +195,15 @@ function card(p) {
     <div>${tags}</div>
     <div class="meta"><span><img class="avatar" src="/assets/logo.jpg?v=2" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
   </div></div>`;
+}
+// 分页条：urlFor(页码) 给出该页地址；只有一页时不显示
+const PAGE_SIZE = 6;
+function pager(urlFor, cur, total) {
+  if (total <= 1) return '';
+  let items = cur > 1 ? `<a href="${urlFor(cur - 1)}">‹ 上一页</a>` : '<span class="off">‹ 上一页</span>';
+  for (let n = 1; n <= total; n++) items += n === cur ? `<span class="on">${n}</span>` : `<a href="${urlFor(n)}">${n}</a>`;
+  items += cur < total ? `<a href="${urlFor(cur + 1)}">下一页 ›</a>` : '<span class="off">下一页 ›</span>';
+  return `<nav class="pager">${items}</nav>`;
 }
 function page(title, body) {
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
@@ -235,14 +249,25 @@ document.getElementById('q').addEventListener('input',function(){
   var q=this.value.trim();
   document.querySelectorAll('.card').forEach(function(c){c.style.display=(!q||c.textContent.indexOf(q)>=0)?'':'none';});
 });</script>`;
-  const homeBody = `${header()}
-  <div class="wrap">${hero}
+  // 首页分页：每页 6 篇，第 1 页是 index.html，其余在 page/<n>.html
+  const totalHome = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+  fs.mkdirSync(path.join(DIST, 'page'), { recursive: true });
+  for (let n = 1; n <= totalHome; n++) {
+    const slice = posts.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE);
+    const urlFor = k => (k === 1 ? '/' : `/page/${k}.html`);
+    const homeBody = `${header()}
+  <div class="wrap">${n === 1 ? hero : ''}
     <div class="layout"><main>
-      <div class="toolbar"><strong>排序 ｜ 最新</strong><input id="q" type="search" placeholder="搜索文章…"></div>
-      <div id="list">${posts.map(card).join('') || '<div class="empty">还没有文章，去后台写第一篇吧。</div>'}</div>
+      ${n === 1
+        ? '<div class="toolbar"><strong>排序 ｜ 最新</strong><input id="q" type="search" placeholder="搜索文章…"></div>'
+        : `<div class="toolbar"><strong>全部文章 · 第 ${n} / ${totalHome} 页</strong></div>`}
+      <div id="list">${slice.map(card).join('') || '<div class="empty">还没有文章，去后台写第一篇吧。</div>'}</div>
+      ${pager(urlFor, n, totalHome)}
     </main>${sidebar(posts)}</div>
-  </div>${footer()}${searchJs}${carJs}`;
-  fs.writeFileSync(path.join(DIST, 'index.html'), page('首页', homeBody));
+  </div>${footer()}${n === 1 ? searchJs + carJs : ''}`;
+    const file = n === 1 ? path.join(DIST, 'index.html') : path.join(DIST, 'page', n + '.html');
+    fs.writeFileSync(file, page(n === 1 ? '首页' : `首页 · 第${n}页`, homeBody));
+  }
 
   // 文章页
   for (const p of posts) {
@@ -257,15 +282,23 @@ document.getElementById('q').addEventListener('input',function(){
     fs.writeFileSync(path.join(DIST, 'post', p.slug + '.html'), page(p.title, body));
   }
 
-  // 分类页
+  // 分类页：同样每页 6 篇，第 1 页是 category/<slug>.html，其余是 category/<slug>-<n>.html
   for (const cat of Object.keys(CATEGORY_SLUGS)) {
     const list = posts.filter(p => p.category === cat);
-    const body = `${header()}
+    const slug = catSlug(cat);
+    const total = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    const urlFor = k => (k === 1 ? `/category/${slug}.html` : `/category/${slug}-${k}.html`);
+    for (let n = 1; n <= total; n++) {
+      const slice = list.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE);
+      const body = `${header()}
     <div class="wrap" style="margin-top:22px"><div class="layout"><main>
       <h2 style="margin-top:0">${esc(cat)}</h2>
-      ${list.map(card).join('') || '<div class="empty">这个分类还没有文章。</div>'}
+      ${slice.map(card).join('') || '<div class="empty">这个分类还没有文章。</div>'}
+      ${pager(urlFor, n, total)}
     </main>${sidebar(posts)}</div></div>${footer()}`;
-    fs.writeFileSync(path.join(DIST, 'category', catSlug(cat) + '.html'), page(cat, body));
+      const file = n === 1 ? path.join(DIST, 'category', slug + '.html') : path.join(DIST, 'category', `${slug}-${n}.html`);
+      fs.writeFileSync(file, page(n === 1 ? cat : `${cat} · 第${n}页`, body));
+    }
   }
 
   // 静态资源与后台
