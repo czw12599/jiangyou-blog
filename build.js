@@ -184,8 +184,8 @@ function sidebar(posts) {
   const tags = [...new Set(posts.flatMap(p => p.tags))].map(t => `<a href="/tag/${tagSlug(t)}.html">${esc(t)}</a>`).join('');
   return `<aside>
     <div class="side"><h4>热门文章</h4><ol>${hot || '<li>暂无文章</li>'}</ol></div>
-    <div class="side"><h4>关于本站</h4><p style="margin:0;font-size:14px;color:#7a6a52">${SITE.about}</p></div>
     <div class="side"><h4>标签</h4><div class="tagcloud">${tags}</div></div>
+    <div class="side"><h4>关于本站</h4><p style="margin:0;font-size:14px;color:#7a6a52">${SITE.about}</p></div>
   </aside>`;
 }
 function card(p) {
