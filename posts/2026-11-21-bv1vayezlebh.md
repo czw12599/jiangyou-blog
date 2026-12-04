@@ -4,6 +4,7 @@ date: 2026-11-21
 category: 视频教程
 tags: IPTV, AI
 excerpt: 让 AI 帮忙搭建一台属于自己的 IPTV 服务器，新玩法全记录。
+cover: /assets/uploads/NAS新玩法视频封面.png
 draft: false
 ---
 
