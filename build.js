@@ -215,7 +215,7 @@ function page(title, body) {
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <style>${CSS}</style></head>
-<body>${body}<script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></body></html>`;
+<body>${body}<script async src="https://cn.vercount.one/js"></script></body></html>`;
 }
 
 function main() {
