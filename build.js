@@ -177,7 +177,7 @@ function header(activeCat) {
   </div></header>`;
 }
 function footer() {
-  return `<footer><div class="wrap">${SITE.name} · ${SITE.slogan}<br>© ${new Date().getFullYear()} ${SITE.name}，让分享成为一种快乐</div></footer>`;
+  return `<footer><div class="wrap">${SITE.name} · ${SITE.slogan}<br>© ${new Date().getFullYear()} ${SITE.name}，让分享成为一种快乐<br><span id="busuanzi_container_site_pv" style="display:none">总访问量 <span id="busuanzi_value_site_pv"></span> 次</span><span id="busuanzi_container_site_uv" style="display:none"> · 访客数 <span id="busuanzi_value_site_uv"></span> 人</span></div></footer>`;
 }
 function sidebar(posts) {
   const hot = posts.slice(0, 5).map(p => `<li><a href="/post/${p.slug}.html">${esc(p.title)}</a></li>`).join('');
@@ -215,7 +215,7 @@ function page(title, body) {
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <style>${CSS}</style></head>
-<body>${body}</body></html>`;
+<body>${body}<script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></body></html>`;
 }
 
 function main() {
@@ -280,7 +280,7 @@ document.getElementById('q').addEventListener('input',function(){
     const body = `${header()}
     <div class="wrap" style="margin-top:22px"><div class="layout"><main>
       <article class="post"><h1>${esc(p.title)}</h1>
-      <div class="meta"><span><img class="avatar" src="/assets/logo.jpg?v=2" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
+      <div class="meta"><span><img class="avatar" src="/assets/logo.jpg?v=2" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span><span id="busuanzi_container_page_pv" style="display:none">阅读量 <span id="busuanzi_value_page_pv"></span> 次</span></div>
       ${p.cover ? `<img class="cover" src="${esc(p.cover)}" alt="">` : ''}
       ${mdToHtml(p.body)}
       <p style="margin-top:30px"><a href="/">← 返回列表</a></p></article>
