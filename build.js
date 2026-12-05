@@ -332,6 +332,11 @@ document.getElementById('q').addEventListener('input',function(){
     const src = path.join(ROOT, dir);
     if (fs.existsSync(src)) fs.cpSync(src, path.join(DIST, dir), { recursive: true });
   }
+  // 根目录图标（让 /favicon.ico、/apple-touch-icon.png 标准路径可直接访问）
+  for (const f of ['favicon.ico', 'apple-touch-icon.png']) {
+    const src = path.join(ROOT, 'assets', f);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DIST, f));
+  }
   console.log(`构建完成：${posts.length} 篇文章 -> dist/`);
 }
 main();
