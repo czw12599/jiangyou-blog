@@ -319,18 +319,49 @@ function main() {
     }
     tick(); setInterval(tick, 250);
     var wxText = {0:'晴',1:'多云',2:'多云',3:'阴',45:'雾',48:'雾',51:'毛毛雨',53:'毛毛雨',55:'毛毛雨',56:'冻雨',57:'冻雨',61:'小雨',63:'中雨',65:'大雨',66:'冻雨',67:'冻雨',71:'小雪',73:'中雪',75:'大雪',77:'雪粒',80:'阵雨',81:'阵雨',82:'暴雨',85:'阵雪',86:'阵雪',95:'雷阵雨',96:'冰雹',99:'冰雹'};
+    var wxLoc = { lat: 30.99, lon: 103.65, name: '都江堰' };
     function loadWx() {
-      fetch('https://api.open-meteo.com/v1/forecast?latitude=30.99&longitude=103.65&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FShanghai')
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + wxLoc.lat + '&longitude=' + wxLoc.lon + '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto')
         .then(function (r) { return r.json(); })
         .then(function (j) {
           var c = j.current || {};
           var t = wxText[c.weather_code] || '';
           document.getElementById('weather').textContent =
-            '· 都江堰 ' + t + ' ' + Math.round(c.temperature_2m) + '°C · 湿度 ' + c.relative_humidity_2m + '% · 风速 ' + Math.round(c.wind_speed_10m) + ' km/h';
+            '· ' + wxLoc.name + ' ' + t + ' ' + Math.round(c.temperature_2m) + '°C · 湿度 ' + c.relative_humidity_2m + '% · 风速 ' + Math.round(c.wind_speed_10m) + ' km/h';
         })
         .catch(function () { /* 天气取不到时只显示时钟 */ });
     }
-    loadWx(); setInterval(loadWx, 30 * 60 * 1000);
+    // 按访客 IP 定位所在城市（免 key）；任何一步失败都回落到都江堰
+    function applyLoc(lat, lon, city) {
+      wxLoc.lat = lat; wxLoc.lon = lon;
+      if (city) wxLoc.name = city;
+      loadWx();
+      fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=zh')
+        .then(function (r) { return r.json(); })
+        .then(function (g) {
+          var name = (g && (g.locality || g.city)) || '';
+          if (name) { wxLoc.name = name; loadWx(); }
+        })
+        .catch(function () {});
+    }
+    function locate() {
+      fetch('https://ipwho.is/')
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.success || !j.latitude || !j.longitude) throw new Error('ipwho');
+          applyLoc(j.latitude, j.longitude, j.city);
+        })
+        .catch(function () {
+          fetch('https://ipapi.co/json/')
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+              if (!j || !j.latitude || !j.longitude) { loadWx(); return; }
+              applyLoc(j.latitude, j.longitude, j.city);
+            })
+            .catch(function () { loadWx(); });
+        });
+    }
+    locate(); setInterval(loadWx, 30 * 60 * 1000);
   })();
 </script>`;
   const searchJs = `<script>
