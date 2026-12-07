@@ -136,24 +136,25 @@ nav.capsule a:hover{background:#e8833a;color:#fff;border-color:#e8833a}
 .flipclock{display:flex;align-items:flex-start;gap:5px}
 .fcolon{font-size:30px;font-weight:700;color:#e8833a;line-height:52px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:.2}}
-.flip{position:relative;width:38px;height:54px;perspective:220px}
+.flip{position:relative;width:38px;height:54px}
 .flip .half{position:absolute;left:0;width:100%;height:50%;overflow:hidden;background:#3a2f22}
-.flip .half span,.flip .leaf span{display:block;width:100%;height:54px;line-height:54px;text-align:center;font-size:34px;font-weight:700;color:#fdf6ea;font-family:Consolas,"Roboto Mono",monospace}
+.flip .half span,.flip .flap span{display:block;width:100%;height:54px;line-height:54px;text-align:center;font-size:34px;font-weight:700;color:#fdf6ea;font-family:Consolas,"Roboto Mono",monospace}
 .flip .top{top:0;border-radius:8px 8px 0 0;background:#4a3826}
 .flip .bottom{bottom:0;border-radius:0 0 8px 8px}
-.flip .bottom span{transform:translateY(-27px)}
-.flip .leaf{position:absolute;left:0;width:100%;height:50%;overflow:hidden;z-index:3;backface-visibility:hidden}
-.flip .leaf-top{top:0;background:#4a3826;border-radius:8px 8px 0 0;transform-origin:bottom center}
-.flip .leaf-bottom{bottom:0;background:#3a2f22;border-radius:0 0 8px 8px;transform-origin:top center;transform:rotateX(90deg)}
-.flip .leaf-bottom span{transform:translateY(-27px)}
-.flip.play .leaf-top{animation:flipTop .26s ease-in both}
-.flip.play .leaf-bottom{animation:flipBottom .26s ease-out .26s both}
-@keyframes flipTop{to{transform:rotateX(-90deg)}}
-@keyframes flipBottom{to{transform:rotateX(0deg)}}
+.flip .bottom span{margin-top:-27px}
+.flip .flap{position:absolute;left:0;width:100%;height:50%;overflow:hidden;z-index:3;visibility:hidden}
+.flip.play .flap{visibility:visible}
+.flip .flap-top{top:0;background:#4a3826;border-radius:8px 8px 0 0;transform-origin:50% 100%}
+.flip .flap-bottom{bottom:0;background:#3a2f22;border-radius:0 0 8px 8px;transform-origin:50% 0;transform:scaleY(0)}
+.flip .flap-bottom span{margin-top:-27px}
+.flip.play .flap-top{animation:foldTop .14s ease-in both}
+.flip.play .flap-bottom{animation:foldBottom .14s ease-out .14s both}
+@keyframes foldTop{to{transform:scaleY(0)}}
+@keyframes foldBottom{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 .flip::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;margin-top:-.5px;background:rgba(0,0,0,.4);z-index:4}
 .dateline{color:#8a7757;font-size:14.5px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .dateline .wx{color:#b3541e}
-@media(max-width:560px){.flip{width:31px;height:46px}.flip .half span,.flip .leaf span{height:46px;line-height:46px;font-size:28px}.flip .bottom span,.flip .leaf-bottom span{transform:translateY(-23px)}.fcolon{font-size:25px;line-height:44px}}
+@media(max-width:560px){.flip{width:31px;height:46px}.flip .half span,.flip .flap span{height:46px;line-height:46px;font-size:28px}.flip .bottom span,.flip .flap-bottom span{margin-top:-23px}.fcolon{font-size:25px;line-height:44px}}
 .layout{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
 @media(max-width:820px){.layout{grid-template-columns:1fr}}
 .toolbar{display:flex;gap:10px;align-items:center;margin:6px 0 16px;flex-wrap:wrap}
@@ -286,11 +287,11 @@ function main() {
       var el = document.createElement('div');
       el.className = 'flip';
       el.innerHTML = '<div class="half top"><span>0</span></div><div class="half bottom"><span>0</span></div>'
-        + '<div class="leaf leaf-top"><span>0</span></div><div class="leaf leaf-bottom"><span>0</span></div>';
+        + '<div class="flap flap-top"><span>0</span></div><div class="flap flap-bottom"><span>0</span></div>';
       clock.appendChild(el);
       return { el: el, val: null,
         top: el.querySelector('.top span'), bottom: el.querySelector('.bottom span'),
-        leafTop: el.querySelector('.leaf-top span'), leafBottom: el.querySelector('.leaf-bottom span') };
+        leafTop: el.querySelector('.flap-top span'), leafBottom: el.querySelector('.flap-bottom span') };
     }
     function colon() { var s = document.createElement('div'); s.className = 'fcolon'; s.textContent = ':'; clock.appendChild(s); }
     for (var i = 0; i < 6; i++) { if (i === 2 || i === 4) colon(); units.push(makeUnit()); }
@@ -304,7 +305,7 @@ function main() {
       u.el.classList.remove('play');
       void u.el.offsetWidth;
       u.el.classList.add('play');
-      setTimeout(function () { u.bottom.textContent = d; u.el.classList.remove('play'); }, 580);
+      setTimeout(function () { u.bottom.textContent = d; u.el.classList.remove('play'); }, 300);
       u.val = d;
     }
     var week = ['日', '一', '二', '三', '四', '五', '六'];
