@@ -134,8 +134,6 @@ nav.capsule a:hover{background:#e8833a;color:#fff;border-color:#e8833a}
 @media(max-width:560px){.carousel{height:180px}.slide h2{font-size:24px}.slide p{font-size:14px}}
 .clockbox{margin:22px 0 0;display:flex;flex-direction:column;align-items:center;gap:11px}
 .flipclock{display:flex;align-items:flex-start;gap:5px}
-.fcolon{font-size:30px;font-weight:700;color:#e8833a;line-height:52px;animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:.2}}
 .flip{position:relative;width:38px;height:54px}
 .flip .half{position:absolute;left:0;width:100%;height:50%;overflow:hidden;background:#3a2f22}
 .flip .half span,.flip .flap span{display:block;width:100%;height:54px;line-height:54px;text-align:center;font-size:34px;font-weight:700;color:#fdf6ea;font-family:Consolas,"Roboto Mono",monospace}
@@ -154,7 +152,7 @@ nav.capsule a:hover{background:#e8833a;color:#fff;border-color:#e8833a}
 .flip::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;margin-top:-.5px;background:rgba(0,0,0,.4);z-index:4}
 .dateline{color:#8a7757;font-size:14.5px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .dateline .wx{color:#b3541e}
-@media(max-width:560px){.flip{width:31px;height:46px}.flip .half span,.flip .flap span{height:46px;line-height:46px;font-size:28px}.flip .bottom span,.flip .flap-bottom span{margin-top:-23px}.fcolon{font-size:25px;line-height:44px}}
+@media(max-width:560px){.flip{width:31px;height:46px}.flip .half span,.flip .flap span{height:46px;line-height:46px;font-size:28px}.flip .bottom span,.flip .flap-bottom span{margin-top:-23px}}
 .layout{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
 @media(max-width:820px){.layout{grid-template-columns:1fr}}
 .toolbar{display:flex;gap:10px;align-items:center;margin:6px 0 16px;flex-wrap:wrap}
@@ -293,8 +291,7 @@ function main() {
         top: el.querySelector('.top span'), bottom: el.querySelector('.bottom span'),
         leafTop: el.querySelector('.flap-top span'), leafBottom: el.querySelector('.flap-bottom span') };
     }
-    function colon() { var s = document.createElement('div'); s.className = 'fcolon'; s.textContent = ':'; clock.appendChild(s); }
-    for (var i = 0; i < 6; i++) { if (i === 2 || i === 4) colon(); units.push(makeUnit()); }
+    for (var i = 0; i < 6; i++) { var u = makeUnit(); if (i === 2 || i === 4) u.el.style.marginLeft = '12px'; units.push(u); }
     function setDigit(u, d) {
       if (u.val === d) return;
       var old = u.val === null ? d : u.val;
