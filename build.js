@@ -132,6 +132,28 @@ nav.capsule a:hover{background:#e8833a;color:#fff;border-color:#e8833a}
 .car-dots button{width:9px;height:9px;border-radius:50%;border:0;background:rgba(255,255,255,.55);cursor:pointer;padding:0}
 .car-dots button.on{background:#fff;width:22px;border-radius:99px}
 @media(max-width:560px){.carousel{height:180px}.slide h2{font-size:24px}.slide p{font-size:14px}}
+.clockbox{margin:22px 0 0;display:flex;flex-direction:column;align-items:center;gap:11px}
+.flipclock{display:flex;align-items:flex-start;gap:5px}
+.fcolon{font-size:30px;font-weight:700;color:#e8833a;line-height:52px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+.flip{position:relative;width:38px;height:54px;perspective:220px}
+.flip .half{position:absolute;left:0;width:100%;height:50%;overflow:hidden;background:#3a2f22}
+.flip .half span,.flip .leaf span{display:block;width:100%;height:54px;line-height:54px;text-align:center;font-size:34px;font-weight:700;color:#fdf6ea;font-family:Consolas,"Roboto Mono",monospace}
+.flip .top{top:0;border-radius:8px 8px 0 0;background:#4a3826}
+.flip .bottom{bottom:0;border-radius:0 0 8px 8px}
+.flip .bottom span{transform:translateY(-27px)}
+.flip .leaf{position:absolute;left:0;width:100%;height:50%;overflow:hidden;z-index:3;backface-visibility:hidden}
+.flip .leaf-top{top:0;background:#4a3826;border-radius:8px 8px 0 0;transform-origin:bottom center}
+.flip .leaf-bottom{bottom:0;background:#3a2f22;border-radius:0 0 8px 8px;transform-origin:top center;transform:rotateX(90deg)}
+.flip .leaf-bottom span{transform:translateY(-27px)}
+.flip.play .leaf-top{animation:flipTop .26s ease-in both}
+.flip.play .leaf-bottom{animation:flipBottom .26s ease-out .26s both}
+@keyframes flipTop{to{transform:rotateX(-90deg)}}
+@keyframes flipBottom{to{transform:rotateX(0deg)}}
+.flip::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;margin-top:-.5px;background:rgba(0,0,0,.4);z-index:4}
+.dateline{color:#8a7757;font-size:14.5px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.dateline .wx{color:#b3541e}
+@media(max-width:560px){.flip{width:31px;height:46px}.flip .half span,.flip .leaf span{height:46px;line-height:46px;font-size:28px}.flip .bottom span,.flip .leaf-bottom span{transform:translateY(-23px)}.fcolon{font-size:25px;line-height:44px}}
 .layout{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
 @media(max-width:820px){.layout{grid-template-columns:1fr}}
 .toolbar{display:flex;gap:10px;align-items:center;margin:6px 0 16px;flex-wrap:wrap}
@@ -250,6 +272,66 @@ function main() {
   car.addEventListener('mouseleave',restart);
   restart();
 })();</script>`;
+  const clockBand = `<div class="clockbox">
+      <div class="flipclock" id="flipclock" aria-label="翻页时钟"></div>
+      <div class="dateline"><span id="dateline"></span><span class="wx" id="weather"></span></div>
+    </div>`;
+  const clockJs = `<script>
+  // 翻页时钟 + 都江堰天气（Open-Meteo 免 key）
+  (function () {
+    var clock = document.getElementById('flipclock');
+    if (!clock) return;
+    var units = [];
+    function makeUnit() {
+      var el = document.createElement('div');
+      el.className = 'flip';
+      el.innerHTML = '<div class="half top"><span>0</span></div><div class="half bottom"><span>0</span></div>'
+        + '<div class="leaf leaf-top"><span>0</span></div><div class="leaf leaf-bottom"><span>0</span></div>';
+      clock.appendChild(el);
+      return { el: el, val: null,
+        top: el.querySelector('.top span'), bottom: el.querySelector('.bottom span'),
+        leafTop: el.querySelector('.leaf-top span'), leafBottom: el.querySelector('.leaf-bottom span') };
+    }
+    function colon() { var s = document.createElement('div'); s.className = 'fcolon'; s.textContent = ':'; clock.appendChild(s); }
+    for (var i = 0; i < 6; i++) { if (i === 2 || i === 4) colon(); units.push(makeUnit()); }
+    function setDigit(u, d) {
+      if (u.val === d) return;
+      var old = u.val === null ? d : u.val;
+      u.top.textContent = d;
+      u.bottom.textContent = old;
+      u.leafTop.textContent = old;
+      u.leafBottom.textContent = d;
+      u.el.classList.remove('play');
+      void u.el.offsetWidth;
+      u.el.classList.add('play');
+      setTimeout(function () { u.bottom.textContent = d; u.el.classList.remove('play'); }, 580);
+      u.val = d;
+    }
+    var week = ['日', '一', '二', '三', '四', '五', '六'];
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function tick() {
+      var now = new Date();
+      var s = pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+      for (var i = 0; i < 6; i++) setDigit(units[i], s[i]);
+      document.getElementById('dateline').textContent =
+        now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日 · 星期' + week[now.getDay()];
+    }
+    tick(); setInterval(tick, 250);
+    var wxText = {0:'晴',1:'多云',2:'多云',3:'阴',45:'雾',48:'雾',51:'毛毛雨',53:'毛毛雨',55:'毛毛雨',56:'冻雨',57:'冻雨',61:'小雨',63:'中雨',65:'大雨',66:'冻雨',67:'冻雨',71:'小雪',73:'中雪',75:'大雪',77:'雪粒',80:'阵雨',81:'阵雨',82:'暴雨',85:'阵雪',86:'阵雪',95:'雷阵雨',96:'冰雹',99:'冰雹'};
+    function loadWx() {
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=30.99&longitude=103.65&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FShanghai')
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var c = j.current || {};
+          var t = wxText[c.weather_code] || '';
+          document.getElementById('weather').textContent =
+            '· 都江堰 ' + t + ' ' + Math.round(c.temperature_2m) + '°C · 湿度 ' + c.relative_humidity_2m + '% · 风速 ' + Math.round(c.wind_speed_10m) + ' km/h';
+        })
+        .catch(function () { /* 天气取不到时只显示时钟 */ });
+    }
+    loadWx(); setInterval(loadWx, 30 * 60 * 1000);
+  })();
+</script>`;
   const searchJs = `<script>
 document.getElementById('q').addEventListener('input',function(){
   var q=this.value.trim();
@@ -262,7 +344,7 @@ document.getElementById('q').addEventListener('input',function(){
     const slice = posts.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE);
     const urlFor = k => (k === 1 ? '/' : `/page/${k}.html`);
     const homeBody = `${header()}
-  <div class="wrap">${hero}
+  <div class="wrap">${clockBand}${hero}
     <div class="layout"><main>
       ${n === 1
         ? '<div class="toolbar"><strong>排序 ｜ 最新</strong><input id="q" type="search" placeholder="搜索文章…"></div>'
@@ -270,7 +352,7 @@ document.getElementById('q').addEventListener('input',function(){
       <div id="list">${slice.map(card).join('') || '<div class="empty">还没有文章，去后台写第一篇吧。</div>'}</div>
       ${pager(urlFor, n, totalHome)}
     </main>${sidebar(posts)}</div>
-  </div>${footer()}${n === 1 ? searchJs : ''}${carJs}`;
+  </div>${footer()}${n === 1 ? searchJs : ''}${carJs}${clockJs}`;
     const file = n === 1 ? path.join(DIST, 'index.html') : path.join(DIST, 'page', n + '.html');
     fs.writeFileSync(file, page(n === 1 ? '首页' : `首页 · 第${n}页`, homeBody));
   }
