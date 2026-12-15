@@ -181,6 +181,11 @@ article.post img{max-width:100%;border-radius:10px}
 article.post code{background:#f5ecd9;padding:1px 6px;border-radius:5px;font-size:.92em}
 article.post a{color:#e8833a;text-decoration:underline;text-underline-offset:3px;word-break:break-all}
 article.post a:hover{color:#c96a24}
+.share{border-top:1px dashed #ecd9b0;margin-top:26px;padding-top:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.share span{font-size:14px;color:#a08b62}
+.share button{border:1px solid #ecd9b0;background:#fff7ea;color:#8a6a3b;border-radius:999px;padding:7px 18px;font-size:14px;cursor:pointer;transition:all .2s}
+.share button:hover{border-color:#e8833a;color:#e8833a}
+.share button.copied{background:#e8833a;color:#fff;border-color:#e8833a}
 footer{margin:34px 0 26px;text-align:center;color:#a08b62;font-size:13px}
 .empty{background:#fff;border:1px dashed #e5d3ab;border-radius:14px;padding:40px;text-align:center;color:#a08b62}
 .pager{display:flex;gap:8px;justify-content:center;align-items:center;margin:20px 0 6px;flex-wrap:wrap}
@@ -396,6 +401,15 @@ document.getElementById('q').addEventListener('input',function(){
       <div class="meta"><span><img class="avatar" src="/assets/logo.jpg?v=2" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span><span id="busuanzi_container_page_pv" style="display:none">阅读量 <span id="busuanzi_value_page_pv"></span> 次</span></div>
       ${p.cover ? `<img class="cover" src="${esc(p.cover)}" alt="">` : ''}
       ${mdToHtml(p.body)}
+      <div class="share"><span>分享</span><button type="button" id="copyLink">🔗 复制链接</button></div>
+      <script>
+      document.getElementById('copyLink').addEventListener('click',function(){
+        var btn=this,url=location.href;
+        function done(){btn.textContent='链接已复制 ✓';btn.classList.add('copied');setTimeout(function(){btn.textContent='🔗 复制链接';btn.classList.remove('copied');},1800);}
+        if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done).catch(function(){fallback();});}else{fallback();}
+        function fallback(){var ta=document.createElement('textarea');ta.value=url;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){prompt('复制这个链接：',url);}document.body.removeChild(ta);}
+      });
+      </script>
       <p style="margin-top:30px"><a href="/">← 返回列表</a></p></article>
     </main>${sidebar(posts)}</div></div>${footer()}`;
     fs.writeFileSync(path.join(DIST, 'post', p.slug + '.html'), page(p.title, body));
