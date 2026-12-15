@@ -250,6 +250,9 @@ function main() {
   const posts = fs.readdirSync(POSTS_DIR).filter(f => f.endsWith('.md'))
     .map(parsePost).filter(p => !p.draft)
     .sort((a, b) => (a.date < b.date ? 1 : -1));
+  // 短链接编号：按发表日期从旧到新编号，新文章编号往后加，旧编号不变
+  [...posts].sort((a, b) => (a.date === b.date ? (a.slug < b.slug ? -1 : 1) : (a.date < b.date ? -1 : 1)))
+    .forEach((p, i) => { p.shortId = i + 1; });
 
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(path.join(DIST, 'post'), { recursive: true });
@@ -401,10 +404,10 @@ document.getElementById('q').addEventListener('input',function(){
       <div class="meta"><span><img class="avatar" src="/assets/logo.jpg?v=2" alt="">${SITE.name}</span><span>${esc(p.date)}</span><span>${esc(p.category)}</span><span id="busuanzi_container_page_pv" style="display:none">阅读量 <span id="busuanzi_value_page_pv"></span> 次</span></div>
       ${p.cover ? `<img class="cover" src="${esc(p.cover)}" alt="">` : ''}
       ${mdToHtml(p.body)}
-      <div class="share"><span>分享</span><button type="button" id="copyLink">🔗 复制链接</button></div>
+      <div class="share"><span>分享</span><button type="button" id="copyLink" data-short="/s/${p.shortId}">🔗 复制链接</button></div>
       <script>
       document.getElementById('copyLink').addEventListener('click',function(){
-        var btn=this,url=location.href;
+        var btn=this,url=location.origin+btn.getAttribute('data-short');
         function done(){btn.textContent='链接已复制 ✓';btn.classList.add('copied');setTimeout(function(){btn.textContent='🔗 复制链接';btn.classList.remove('copied');},1800);}
         if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done).catch(function(){fallback();});}else{fallback();}
         function fallback(){var ta=document.createElement('textarea');ta.value=url;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){prompt('复制这个链接：',url);}document.body.removeChild(ta);}
@@ -453,6 +456,17 @@ document.getElementById('q').addEventListener('input',function(){
       fs.writeFileSync(file, page(n === 1 ? `标签：${tag}` : `标签：${tag} · 第${n}页`, body));
     }
   }
+
+  // 短链接 /s/编号 -> 文章页（_redirects 跳转 + 静态兜底页，双保险）
+  fs.mkdirSync(path.join(DIST, 's'), { recursive: true });
+  const redirectLines = [];
+  for (const p of posts) {
+    const target = '/post/' + encodeURIComponent(p.slug);
+    redirectLines.push(`/s/${p.shortId} ${target} 302`);
+    fs.writeFileSync(path.join(DIST, 's', p.shortId + '.html'),
+      `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${esc(p.title)} - ${SITE.name}</title><link rel="canonical" href="${target}"><meta http-equiv="refresh" content="0;url=${target}"><script>location.replace(${JSON.stringify(target)});</script></head><body><a href="${target}">正在打开文章…</a></body></html>`);
+  }
+  fs.writeFileSync(path.join(DIST, '_redirects'), redirectLines.join('\n') + '\n');
 
   // 静态资源与后台
   for (const dir of ['assets', 'admin']) {
