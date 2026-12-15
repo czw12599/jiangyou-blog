@@ -179,6 +179,8 @@ article.post h3{font-size:18px;margin:20px 0 6px}
 article.post blockquote{margin:14px 0;padding:10px 16px;background:#fdf6ec;border-left:4px solid #e8833a;color:#7a6a52}
 article.post img{max-width:100%;border-radius:10px}
 article.post code{background:#f5ecd9;padding:1px 6px;border-radius:5px;font-size:.92em}
+article.post a{color:#e8833a;text-decoration:underline;text-underline-offset:3px;word-break:break-all}
+article.post a:hover{color:#c96a24}
 footer{margin:34px 0 26px;text-align:center;color:#a08b62;font-size:13px}
 .empty{background:#fff;border:1px dashed #e5d3ab;border-radius:14px;padding:40px;text-align:center;color:#a08b62}
 .pager{display:flex;gap:8px;justify-content:center;align-items:center;margin:20px 0 6px;flex-wrap:wrap}
